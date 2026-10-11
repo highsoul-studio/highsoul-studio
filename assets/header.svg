@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410" role="img" aria-labelledby="title desc">
+<title id="title">HIGHSOUL STUDIO</title>
+<desc id="desc">AI-based content and product studio. Information into understanding, ideas into usefulness.</desc>
+<rect width="1200" height="410" fill="#141510"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#efede6">
+<text x="48" y="52" font-size="16" letter-spacing="3">CONTENT + DIGITAL TOOLS</text>
+<text x="48" y="181" font-size="112" font-weight="700" letter-spacing="-6">HIGHSOUL</text>
+<text x="48" y="283" font-size="112" font-weight="700" letter-spacing="-6">STUDIO</text>
+<text x="48" y="362" font-size="22" fill="#b8b7ad">Information into understanding, ideas into usefulness.</text>
+</g>
+<path d="M48 316H1152" stroke="#42443a"/>
+<g fill="none" stroke="#efede6" stroke-width="1.5">
+<path d="M892 94h248v184H892z" opacity=".25"/>
+<path d="M872 114h248v184H872z" opacity=".5"/>
+<path d="M852 134h248v164H852z"/>
+<path d="M878 165h78" stroke-width="4"/>
+<path d="M878 195h194M878 220h165M878 245h194" opacity=".7"/>
+<path d="M1048 272l7 7 14-17"/>
+</g>
+<g fill="#efede6" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="2"><text x="1152" y="362" text-anchor="end">HIGHSOULSTUDIO.COM</text></g>
+</svg>
