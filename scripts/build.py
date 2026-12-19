@@ -324,9 +324,9 @@ def home(m):
 
 def links(m):
     """Link buttons under the picture, coloured from night to morning like the picture itself."""
-    w, h, big, small = (160, 54, 13.5, 12) if m else (200, 60, 16, 13)
-    pw = w - (2 if m else 4)  # the drawing is a little larger than the button, so wrapped buttons keep a gap
-    c, R = h / 2, h / 2 - 8
+    w, h, big, small = (136, 46, 12.5, 11) if m else (200, 60, 16, 13)
+    pw = w - (2 if m else 4)  # the drawing is a little larger than the button, so wrapped buttons keep a gap; 136 fits two on a 360 px phone
+    c, R = h / 2, h / 2 - (7 if m else 8)
     note = f'<circle cx="{c}" cy="{c}" r="{R}" fill="#040608"/><clipPath id="m"><circle cx="{c}" cy="{c}" r="{R}"/></clipPath><image clip-path="url(#m)" x="{c-R}" y="{c-R}" width="{2*R}" height="{2*R}" href="data:image/webp;base64,{note_uri(96)}"/>'
     play = f'<circle cx="{c}" cy="{c}" r="{R}" fill="{THREAD}"/><path d="M{c-4} {c-6.5}L{c+7} {c}L{c-4} {c+6.5}Z" fill="{INK}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
     bars = f'<circle cx="{c}" cy="{c}" r="{R}" fill="#fff"/>' + "".join(
@@ -339,7 +339,7 @@ def links(m):
         ("music", "Music for AI", "Plugin and setup", "#b9d0ee", INK, "#34456b", WHITE, bars),
         ("tooddae", "TOODDAE", "Source and setup", PEACH, INK, "#4b4a63", "#ffb37f", sun)):
         body = (f'<rect x="{(w-pw)/2}" width="{pw}" height="{h}" rx="{c}" fill="{bg}"/><circle class="halo" cx="{c}" cy="{c}" r="{R+3}" fill="{ring}" opacity=".35"/>{icon}'
-                + text(label, h - 1, c - 2, big, fg, BOLD) + text(sub, h - 1, c + small + 2, small, soft))
+                + text(label, h - (4 if m else 1), c - 2, big, fg, BOLD) + text(sub, h - (4 if m else 1), c + small + 2, small, soft))
         css = ".bar{transform-box:fill-box;transform-origin:center;animation:bar 1.6s ease-in-out infinite alternate}@keyframes bar{from{transform:scaleY(.55)}to{transform:scaleY(1.1)}}"
         svg(f"link-{name}{m}", w, h + 8, f"{label}. {sub}", "none", body, css if name == "music" else "")
 
