@@ -1,0 +1,28 @@
+# Redraws the garden slice once a day, after the evening release (20:40 in Korea).
+name: Update the garden
+on:
+  schedule:
+    - cron: "40 11 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: garden
+jobs:
+  garden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install uharfbuzz==0.57.0 pillow==13.0.0
+      - run: python scripts/stats.py
+      - run: python scripts/build.py garden
+      - run: |
+          git add data assets
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the garden"
+          git push
