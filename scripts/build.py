@@ -4,14 +4,15 @@
 
 "garden" redraws only the slice with the numbers, which a daily job does from
 data/*.json. The fonts in scripts/src hold only the characters drawn here.
+scripts/src/dynyamic.json holds the app's own drawings, made by dynyamic.mjs.
 
-One tall picture cut into six slices, so each slice can carry its own link,
-and a row of four link buttons below it.
+One tall picture cut into seven slices, so each slice can carry its own link,
+and a row of five link buttons below it.
 Every slice has a wide (840) and a narrow (400, "-m") drawing, each with a still
 "-calm" copy for people who ask for reduced motion. Text is turned
 into outlines because GitHub does not load web fonts inside images.
 """
-import base64, io, json, math, random, sys
+import base64, io, json, math, random, re, sys
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
@@ -19,7 +20,7 @@ import uharfbuzz as hb
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-NIGHT, BLUE, DAWN, PEACH, DAY, MEADOW = "#10213f", "#1d3b6b", "#3e6aa8", "#ffd9c2", "#e2f0fb", "#bfe0b0"
+NIGHT, BLUE, DAWN, PEACH, MORNING, DAY, MEADOW = "#10213f", "#1d3b6b", "#3e6aa8", "#ffd9c2", "#bfe0f7", "#e2f0fb", "#bfe0b0"
 INK, THREAD, CORAL, WHITE = "#16264a", "#ffd56b", "#e2603c", "#ffffff"
 SOFT = "#c9d8ef"  # secondary text on the blues
 
@@ -98,9 +99,9 @@ CSS = """
 CALM = ".glint,.live{display:none}"  # the still drawing, served to people who ask for reduced motion
 
 
-def svg(name, w, h, title, bg, body, css="", corner=""):
+def svg(name, w, h, title, bg, body, css="", corner="", still=""):
     clip = {"top": f"M0 {h}V36Q0 0 36 0H{w-36}Q{w} 0 {w} 36V{h}Z", "bottom": f"M0 0H{w}V{h-36}Q{w} {h} {w-36} {h}H36Q0 {h} 0 {h-36}Z"}.get(corner, f"M0 0H{w}V{h}H0Z")
-    for suffix, style in (("", CSS + css), ("-calm", CALM)):
+    for suffix, style, body in (("", CSS + css, body), ("-calm", CALM, still or body)):
         out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{title}">'
                f'<title>{title}</title><style>{style}</style><clipPath id="c"><path d="{clip}"/></clipPath>'
                f'<g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="{bg}"/>{body}</g></svg>')
@@ -254,7 +255,7 @@ def tooddae(m):
         words = text("TOODDAE", 47, 84, 42, INK, DISPLAY) + text("A little more room in your day.", 48, 124, 24, INK, BOLD) + text("Tasks, time and notes, in a folder you own.", 48, 156, 18, "#4b4a63")
         cta = pill("See it on GitHub", 48, 184, INK, WHITE)
     if m: cta = pill("GitHub", 252, 322, INK, WHITE, 16)
-    body = clouds(w, h, "#fff1e6", 41, 44, "da") + clouds(w, h, DAY, 17, 20, "db") + thread(d, 3, CORAL) + sun + items + words + cta
+    body = clouds(w, h, "#fff1e6", 41, 44, "da") + clouds(w, h, MORNING, 17, 20, "db") + thread(d, 3, CORAL) + sun + items + words + cta
     css = """.tick{stroke-dasharray:30;animation:tick 9s ease-out infinite backwards}@keyframes tick{0%,4%{stroke-dashoffset:30}9%,88%{stroke-dashoffset:0}96%,100%{stroke-dashoffset:30}}
 .dot{animation:dot 9s ease-out infinite backwards}@keyframes dot{0%,3%{fill:#fff}7%,90%{fill:#e2603c}97%,100%{fill:#fff}}"""
     svg("tooddae" + m, w, h, "TOODDAE. A little more room in your day. Tasks, time and notes, in a folder you own.", PEACH, body, css)
@@ -266,6 +267,55 @@ def task(x, y, w, hour, label, i, knot):
             f'<rect x="{x}" y="{y}" width="{w}" height="46" rx="23" fill="#fff"/>'
             f'<circle class="dot" {delay} cx="{x+25}" cy="{y+23}" r="11" fill="{CORAL}" stroke="{CORAL}" stroke-width="2.5"/><path class="tick" {delay} d="M{x+19.5} {y+23.5}l4 4 7.500-8.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
             + text(label, x + 46, y + 29, 16.5, INK, BOLD) + text(hour, x + w - 18, y + 29, 14, "#6b6478", BODY, "end"))
+
+
+DYNYAMIC_LOGO = re.search(r"<svg[^>]*>(.*)</svg>", (ROOT / "scripts/src/dynyamic-logo.svg").read_text(), re.S)[1]
+DYNYAMIC_HEAD = re.search(r'translate\(-100 -84\)">(.*?)</g><g transform="translate\(232', DYNYAMIC_LOGO, re.S)[1]
+TURNS = {"cat": 0, "dog": 0, "bear": 10, "rabbit": 26, "duck": 37}  # when each friend starts, in drawings; five a second
+
+
+def friends(who, x, y, k, pose=None):
+    """A flip book of the app's own drawings, standing at x on the line y. With `pose`, that one drawing."""
+    book = json.loads((ROOT / "scripts/src/dynyamic.json").read_text())[who]
+    act, rest, start = book["act"], book.get("rest", []), TURNS[who]
+    left, foot, size = (41, 180.2, .731) if who == "cat" else (150, 201.4, 1)  # where the app put it on its own canvas
+    k /= size
+    if pose is not None: pages = act[pose]
+    else:
+        loop = 50 if rest else len(act)
+        pages = "".join(f'<g class="p{loop}" style="animation-delay:{(start + i - loop)/5:.3f}s">{p}</g>' for i, p in enumerate(act))
+        if rest: pages += (f'<g style="animation:rest-{who} 10s {(start - loop)/5:.3f}s step-end infinite">'
+                           + "".join(f'<g class="p3" style="animation-delay:{(i - 3)/5:.3f}s">{p}</g>' for i, p in enumerate(rest))
+                           + f"</g><style>@keyframes rest-{who}{{0%{{opacity:0}}{len(act)/loop*100:.2f}%,100%{{opacity:1}}}}</style>")
+    return (f'<g transform="translate({x - left*k:.1f} {y - foot*k:.1f}) scale({k/2:.4f})" fill="none" stroke="#43322f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">{pages}</g>')
+
+
+def dynyamic(m):
+    w, h = (400, 716) if m else (840, 484)
+    sx, sy, sw, sh = (28, 300, 344, 194) if m else (52, 42, 380, 202)  # the screen
+    cw, ch = 312, sh - 40; cx, cy = sx + (sw - cw) / 2, sy + 8  # the card that drops out of the notch
+    ground = 636 if m else 404
+    if m: d = f"M200 0C200 46 14 26 14 120V{ground-46}C14 {ground-12} 30 {ground} 60 {ground}H344C394 {ground} 394 {ground+50} 344 {ground+52}C280 {ground+56} 200 {ground+36} 200 {h}"
+    else: d = f"M420 0C420 90 120 60 70 200C36 270 20 {ground} 96 {ground}H748C816 {ground} 816 {ground+56} 748 {ground+58}C620 {ground+62} 420 {ground+34} 420 {h}"
+    screen = (f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" rx="22" fill="{NIGHT}"/><rect x="{sx+8}" y="{sy+8}" width="{sw-16}" height="{sh-16}" rx="15" fill="#ffe9b8"/><rect x="{sx-8}" y="{sy+sh-5}" width="{sw+16}" height="12" rx="6" fill="#33538a"/>'
+              f'<linearGradient id="k" x2="0" y2="1"><stop offset=".12"/><stop offset="1" stop-color="#2c5fa6"/></linearGradient>'
+              f'<radialGradient id="l"><stop stop-color="#a9dcf5"/><stop offset="1" stop-color="#a9dcf5" stop-opacity="0"/></radialGradient>'
+              f'<clipPath id="card"><path d="M{cx-9} {cy}H{cx+cw+9}q-9 0-9 9v{ch-31}q0 22-22 22H{cx+22}q-22 0-22-22v-{ch-31}q0-9-9-9z"/></clipPath>')
+    fx, fy, k = cx + cw - 112, cy + ch - 28, .52
+    card = lambda pose: (f'<g clip-path="url(#card)"><rect x="{cx-9}" y="{cy}" width="{cw+18}" height="{ch}" fill="url(#k)"/><ellipse cx="{fx+6}" cy="{fy-8}" rx="130" ry="74" fill="url(#l)" opacity=".85"/>'
+                         + friends("cat", fx, fy, k, pose) + "</g>" + text("5 min left", cx + 20, cy + 62, 27, WHITE, BOLD) + lines(["17:00 Dentist.", "Time to get ready"], cx + 21, cy + 88, 15, "#dbe8fa", BODY, 1.3))
+    row = [("rabbit", 74, 9), ("bear", 158, 10), ("duck", 246, 6), ("dog", 334, 7)] if m else [("rabbit", 150, 9), ("bear", 318, 10), ("duck", 498, 6), ("dog", 674, 7)]
+    crew = lambda still: "".join(friends(who, x, ground - 2, .46 if m else .62, pose if still else None) for who, x, pose in row)
+    say = ["A cat and friends live in", "your notch, and they look", "after your alarms!"]
+    lx, ly, lk = (26, 76, .27) if m else (478, 40, .285)
+    words = (f'<g transform="translate({lx} {ly}) scale({lk})">{DYNYAMIC_LOGO}</g>' + lines(say, *((28, 168, 22) if m else (480, 138, 22)), INK, BOLD, 1.3)
+             + pill("See it on GitHub", *((28, 242) if m else (480, 214)), INK, WHITE))
+    sky = clouds(w, h, "#f3faff", 27, 44, "da") + clouds(w, h, DAY, 3, 20, "db") + thread(d, 4, CORAL) + screen
+    body = sky + card(None) + words + crew(False)
+    css = "".join(f".p{n}{{visibility:hidden;animation:p{n} {n/5:g}s step-end infinite}}@keyframes p{n}{{0%{{visibility:visible}}{100/n+.0001:.4f}%,100%{{visibility:hidden}}}}"
+                  for n in sorted({int(n) for n in re.findall(r'class="p(\d+)"', body)}))
+    svg("dynyamic" + m, w, h, "Dynyamic. A cat and friends live in your notch, and they look after your alarms!", MORNING,
+        body, css, still=sky + card(13) + words + crew(True))
 
 
 def garden(m):
@@ -303,7 +353,7 @@ def garden(m):
     if m: words = lines(["Then it grows"], 28, 84, 32, INK, DISPLAY) + lines(["Each flower is a day new music", "came out. Bigger means more."], 28, 112, 18, "#43536f")
     else: words = lines(["Then it", "grows"], 47, 80, 34, INK, DISPLAY, 1.12) + lines(["Each flower is a day new music", "came out. Bigger means more."], 48, 148, 16.5, "#43536f", BODY, 1.3)
     d = f"M200 0C200 34 384 10 384 90V620C384 690 200 660 200 {h}" if m else f"M420 0C420 60 560 50 560 120V350C560 420 420 400 420 {h}"
-    body = (flowers + clouds(w, h, "#d6ecc9", 23, 66, "db") + clouds(w, h, MEADOW, 6, 34, "da") + thread(d, 4, CORAL)
+    body = (flowers + clouds(w, h, "#d6ecc9", 23, 66, "db") + clouds(w, h, MEADOW, 6, 34, "da") + thread(d, 5, CORAL)
             + f'<rect x="{px:.0f}" y="{py}" width="{pw:.0f}" height="{ph}" rx="30" fill="#fff"/>' + months + cells + chips + words)
     css = ".bloom{transform-box:fill-box;transform-origin:center;animation:bloom 9s ease-in-out infinite}@keyframes bloom{0%,11%,100%{transform:none}5%{transform:scale(1.22) rotate(24deg)}}"
     label = "Then it grows. " + ", ".join(f"{n} {t}" for n, t in rows) + "."
@@ -317,14 +367,14 @@ def home(m):
     tw = BOLD.width(label, size); pw = tw + 92; x = c - pw / 2; y = 62
     d = f"M{c} 0C{c} 26 {c-34} 26 {c-34} 12C{c-34} -2 {c} 8 {c} {y+6}"
     mark = '<path d="M8 8H28V38L44 44.4V64.4L28 58V74L8 88Z"/><path d="M88 8V88H68V74L52 67.6V47.6L68 54V22Z"/>'
-    body = (thread(d, 5, CORAL) + f'<rect x="{x:.1f}" y="{y}" width="{pw:.1f}" height="56" rx="28" fill="{NIGHT}"/>'
+    body = (thread(d, 6, CORAL) + f'<rect x="{x:.1f}" y="{y}" width="{pw:.1f}" height="56" rx="28" fill="{NIGHT}"/>'
             f'<g fill="#fff" transform="translate({x+26:.1f} {y+16}) scale(.25 .24)">{mark}</g>' + text(label, x + 64, y + 35, size, WHITE, BOLD))
     svg("home" + m, w, h, "Visit highsoulstudio.com", MEADOW, body, "", "bottom")
 
 
 def links(m):
     """Link buttons under the picture, coloured from night to morning like the picture itself."""
-    w, h, big, small = (136, 46, 12.5, 11) if m else (200, 60, 16, 13)
+    w, h, big, small = (136, 46, 12.5, 11) if m else (162, 52, 14, 12)
     pw = w - (2 if m else 4)  # the drawing is a little larger than the button, so wrapped buttons keep a gap; 136 fits two on a 360 px phone
     c, R = h / 2, h / 2 - (7 if m else 8)
     note = f'<circle cx="{c}" cy="{c}" r="{R}" fill="#040608"/><clipPath id="m"><circle cx="{c}" cy="{c}" r="{R}"/></clipPath><image clip-path="url(#m)" x="{c-R}" y="{c-R}" width="{2*R}" height="{2*R}" href="data:image/webp;base64,{note_uri(96)}"/>'
@@ -333,11 +383,13 @@ def links(m):
         f'<rect class="bar" style="animation-delay:{i*.18:.2f}s" x="{c-11+i*5}" y="{c-b/2}" width="3" height="{b}" rx="1.5" fill="{CORAL if i == 2 else DAWN}"/>' for i, b in enumerate((8, 15, 21, 13, 7)))
     k = R * 1.28 / 512
     sun = f'<circle cx="{c}" cy="{c}" r="{R}" fill="#ff9c61"/><g fill="{INK}" transform="translate({c-R*.64:.1f} {c-R*.64:.1f}) scale({k:.4f})">{TOODDAE_MARK}</g>'
+    cat = f'<circle cx="{c}" cy="{c}" r="{R}"/><g transform="translate({c} {c}) scale({R*1.56/136:.4f}) translate(-100 -78)">{DYNYAMIC_HEAD}</g>'
     for name, label, sub, bg, fg, soft, ring, icon in (
         ("website", "Function Fever", "Official website", "#1a3159", WHITE, SOFT, "#8fb8ff", note),
         ("youtube", "YouTube", "@function_fever", "#2c5189", WHITE, "#dbe8fa", THREAD, play),
         ("music", "Music for AI", "Plugin and setup", "#b9d0ee", INK, "#34456b", WHITE, bars),
-        ("tooddae", "TOODDAE", "Source and setup", PEACH, INK, "#4b4a63", "#ffb37f", sun)):
+        ("tooddae", "TOODDAE", "Source and setup", PEACH, INK, "#4b4a63", "#ffb37f", sun),
+        ("dynyamic", "Dynyamic", "Source and setup", MEADOW, INK, "#35523a", WHITE, cat)):
         body = (f'<rect x="{(w-pw)/2}" width="{pw}" height="{h}" rx="{c}" fill="{bg}"/><circle class="halo" cx="{c}" cy="{c}" r="{R+3}" fill="{ring}" opacity=".35"/>{icon}'
                 + text(label, h - (4 if m else 1), c - 2, big, fg, BOLD) + text(sub, h - (4 if m else 1), c + small + 2, small, soft))
         css = ".bar{transform-box:fill-box;transform-origin:center;animation:bar 1.6s ease-in-out infinite alternate}@keyframes bar{from{transform:scaleY(.55)}to{transform:scaleY(1.1)}}"
@@ -346,4 +398,4 @@ def links(m):
 
 (ROOT / "assets").mkdir(exist_ok=True)
 for m in ("", "-m"):
-    for f in ([garden] if "garden" in sys.argv else [hero, fever, music, tooddae, garden, home, links]): f(m)
+    for f in ([garden] if "garden" in sys.argv else [hero, fever, music, tooddae, dynyamic, garden, home, links]): f(m)
