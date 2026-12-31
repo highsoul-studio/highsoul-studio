@@ -6,8 +6,8 @@
 data/*.json. The fonts in scripts/src hold only the characters drawn here.
 scripts/src/dynyamic.json holds the app's own drawings, made by dynyamic.mjs.
 
-One tall picture cut into seven slices, so each slice can carry its own link,
-and a row of five link buttons below it.
+One tall picture cut into eight slices, so each slice can carry its own link,
+and a row of six link buttons below it.
 Every slice has a wide (840) and a narrow (400, "-m") drawing, each with a still
 "-calm" copy for people who ask for reduced motion. Text is turned
 into outlines because GitHub does not load web fonts inside images.
@@ -318,6 +318,42 @@ def dynyamic(m):
         body, css, still=sky + card(13) + words + crew(True))
 
 
+LENS = [(9.2, 54.8, 3.2, "#7B4FD0"), (9.2, 34.3, 4.7, "#2F6FEB"), (9.2, 12.8, 6.3, "#12A38C"), (29.7, 54.8, 4.7, "#2F6FEB"), (29.7, 34.3, 6.3, "#12A38C"),
+        (29.7, 12.8, 8, "#F2A71B"), (51.2, 54.8, 6.3, "#12A38C"), (51.2, 34.3, 8, "#F2A71B"), (51.2, 12.8, 10, "#F0592F")]
+LENS_LOGO = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}"/>' for x, y, r, c in LENS) + '<path d="M44.86 11.91A6.4 6.4 0 0 1 49.54 6.62" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>'
+
+
+def tenshoku(m):
+    """The report's own chart: jobs that fit better sit further right, and the thread ends up at the best one."""
+    w, h = (400, 660) if m else (840, 430)
+    x, y, cw, ch = (28, 320, 344, 236) if m else (446, 44, 346, 268)  # the report card
+    px, py, pw, ph = x + 40, y + 20, cw - 60, ch - 58  # the plot inside it
+    at = lambda u, v: (px + pw * u, py + ph * (1 - v))
+    bx, by = at(.8, .7)
+    jobs = [(.08, .72, 7, 0), (.2, .3, 6, 1), (.3, .86, 8, 0), (.37, .55, 7, 2), (.46, .16, 6, 1), (.52, .36, 8, 2), (.65, .62, 10, 5), (.7, .2, 7, 1), (.62, .89, 9, 5), (.93, .6, 10, 5), (.9, .32, 8, 2)]
+    dots = "".join(f'<circle class="job" style="animation-delay:{u * 1.6:.2f}s" cx="{at(u, v)[0]:.1f}" cy="{at(u, v)[1]:.1f}" r="{r}" fill="{LENS[c][3]}"/>' for u, v, r, c in jobs)
+    zx, zy = at(.56, 1)
+    grid = "".join(f"M{px} {py + ph * i / 3:.1f}h{pw}" for i in range(4)) + "".join(f"M{px + pw * i / 4:.1f} {py}v{ph}" for i in range(5))
+    card = (f'<rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="28" fill="#fff"/><rect x="{zx:.1f}" y="{zy}" width="{pw * .44:.1f}" height="{ph * .5:.1f}" rx="10" fill="#d9f2e4"/>'
+            f'<path d="{grid}" stroke="#dfe8f3" stroke-width="1.5"/>' + text("Condition fit", px + pw / 2, y + ch - 14, 14, "#5a6a86", BODY, "middle")
+            + f'<g transform="translate({x + 26} {py + ph / 2:.1f}) rotate(-90)">{text("Chance of passing", 0, 0, 14, "#5a6a86", BODY, "middle")}</g>')
+    best = (f'<circle class="halo" cx="{bx:.1f}" cy="{by:.1f}" r="27" fill="#F0592F" opacity=".25"/><circle cx="{bx:.1f}" cy="{by:.1f}" r="18" fill="#F0592F" stroke="#fff" stroke-width="3"/>'
+            f'<path d="M{bx - 11:.1f} {by - 1:.1f}a11 11 0 0 1 8-9" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>')
+    say = ["Job openings in Japan,", "read against your own", "priorities."]
+    more = ["An AI agent plugin that scores each", "opening and sums them up in one report."]
+    if m:
+        d = f"M200 0C200 40 386 20 386 90V{by - 40:.1f}C386 {by:.1f} 366 {by:.1f} {bx:.1f} {by:.1f}M200 {h}C200 600 200 600 200 {y + ch}"
+        words = (f'<g transform="translate(28 44) scale(.72)">{LENS_LOGO}</g>' + text("tenshoku-lens", 27, 130, 31, INK, DISPLAY) + lines(say[:1] + ["read against your own priorities."], 28, 164, 20, INK, BOLD, 1.3)
+                 + lines(more, 28, 218, 17, "#43536f", BODY, 1.35) + pill("See it on GitHub", 28, 258, INK, WHITE))
+    else:
+        d = f"M420 0C420 20 440 22 480 22H776C818 22 818 50 818 80C818 {by:.1f} 800 {by:.1f} {bx:.1f} {by:.1f}M420 {h}C420 370 540 380 540 {y + ch}"
+        words = (f'<g transform="translate(48 44) scale(.8)">{LENS_LOGO}</g>' + text("tenshoku-lens", 47, 138, 34, INK, DISPLAY) + lines(say, 48, 178, 24, INK, BOLD, 1.3)
+                 + lines(more, 48, 272, 17, "#43536f", BODY, 1.35) + pill("See it on GitHub", 48, 318, INK, WHITE))
+    body = clouds(w, h, "#f3faff", 12, 50, "da") + clouds(w, h, DAY, 8, 20, "db") + card + dots + thread(d, 7, CORAL) + best + text("Apply first", zx + pw * .44 - 8, zy + 17, 13, "#0c7a68", BOLD, "end") + words
+    css = ".job{transform-box:fill-box;transform-origin:center;animation:job 9s ease-in-out infinite}@keyframes job{0%,12%,100%{transform:none}6%{transform:scale(1.35)}}"
+    svg("tenshoku-lens" + m, w, h, "tenshoku-lens. Job openings in Japan, read against your own priorities. An AI agent plugin that scores each opening and sums them up in one report.", DAY, body, css)
+
+
 def garden(m):
     stats = json.loads((ROOT / "data/stats.json").read_text())
     per_day = Counter(json.loads((ROOT / "data/releases.json").read_text()).values())
@@ -374,7 +410,7 @@ def home(m):
 
 def links(m):
     """Link buttons under the picture, coloured from night to morning like the picture itself."""
-    w, h, big, small = (136, 46, 12.5, 11) if m else (162, 52, 14, 12)
+    w, h, big, small = (136, 46, 12.5, 11) if m else (216, 52, 15, 12.5)  # three in a row on GitHub's wide column
     pw = w - (2 if m else 4)  # the drawing is a little larger than the button, so wrapped buttons keep a gap; 136 fits two on a 360 px phone
     c, R = h / 2, h / 2 - (7 if m else 8)
     note = f'<circle cx="{c}" cy="{c}" r="{R}" fill="#040608"/><clipPath id="m"><circle cx="{c}" cy="{c}" r="{R}"/></clipPath><image clip-path="url(#m)" x="{c-R}" y="{c-R}" width="{2*R}" height="{2*R}" href="data:image/webp;base64,{note_uri(96)}"/>'
@@ -384,12 +420,14 @@ def links(m):
     k = R * 1.28 / 512
     sun = f'<circle cx="{c}" cy="{c}" r="{R}" fill="#ff9c61"/><g fill="{INK}" transform="translate({c-R*.64:.1f} {c-R*.64:.1f}) scale({k:.4f})">{TOODDAE_MARK}</g>'
     cat = f'<circle cx="{c}" cy="{c}" r="{R}"/><g transform="translate({c} {c}) scale({R*1.56/136:.4f}) translate(-100 -78)">{DYNYAMIC_HEAD}</g>'
+    lens = f'<circle cx="{c}" cy="{c}" r="{R}" fill="#fff"/><g transform="translate({c - R*.66:.1f} {c - R*.66:.1f}) scale({R*1.32/64:.4f})">{LENS_LOGO}</g>'
     for name, label, sub, bg, fg, soft, ring, icon in (
         ("website", "Function Fever", "Official website", "#1a3159", WHITE, SOFT, "#8fb8ff", note),
         ("youtube", "YouTube", "@function_fever", "#2c5189", WHITE, "#dbe8fa", THREAD, play),
         ("music", "Music for AI", "Plugin and setup", "#b9d0ee", INK, "#34456b", WHITE, bars),
         ("tooddae", "TOODDAE", "Source and setup", PEACH, INK, "#4b4a63", "#ffb37f", sun),
-        ("dynyamic", "Dynyamic", "Source and setup", MEADOW, INK, "#35523a", WHITE, cat)):
+        ("dynyamic", "Dynyamic", "Source and setup", MEADOW, INK, "#35523a", WHITE, cat),
+        ("tenshoku-lens", "tenshoku-lens", "Source and setup", "#ffe9b8", INK, "#5b4d33", WHITE, lens)):
         body = (f'<rect x="{(w-pw)/2}" width="{pw}" height="{h}" rx="{c}" fill="{bg}"/><circle class="halo" cx="{c}" cy="{c}" r="{R+3}" fill="{ring}" opacity=".35"/>{icon}'
                 + text(label, h - (4 if m else 1), c - 2, big, fg, BOLD) + text(sub, h - (4 if m else 1), c + small + 2, small, soft))
         css = ".bar{transform-box:fill-box;transform-origin:center;animation:bar 1.6s ease-in-out infinite alternate}@keyframes bar{from{transform:scaleY(.55)}to{transform:scaleY(1.1)}}"
@@ -398,4 +436,4 @@ def links(m):
 
 (ROOT / "assets").mkdir(exist_ok=True)
 for m in ("", "-m"):
-    for f in ([garden] if "garden" in sys.argv else [hero, fever, music, tooddae, dynyamic, garden, home, links]): f(m)
+    for f in ([garden] if "garden" in sys.argv else [hero, fever, music, tooddae, dynyamic, tenshoku, garden, home, links]): f(m)
