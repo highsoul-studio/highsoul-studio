@@ -306,7 +306,7 @@ def dynyamic(m):
                          + friends("cat", fx, fy, k, pose) + "</g>" + text("5 min left", cx + 20, cy + 62, 27, WHITE, BOLD) + lines(["17:00 Dentist.", "Time to get ready"], cx + 21, cy + 88, 15, "#dbe8fa", BODY, 1.3))
     row = [("rabbit", 74, 9), ("bear", 158, 10), ("duck", 246, 6), ("dog", 334, 7)] if m else [("rabbit", 150, 9), ("bear", 318, 10), ("duck", 498, 6), ("dog", 674, 7)]
     crew = lambda still: "".join(friends(who, x, ground - 2, .46 if m else .62, pose if still else None) for who, x, pose in row)
-    say = ["A cat and friends live in", "your notch, and they look", "after your alarms!"]
+    say = ["A cat and friends drop in", "from the top of your screen", "to look after your alarms!"]
     lx, ly, lk = (26, 76, .27) if m else (478, 40, .285)
     words = (f'<g transform="translate({lx} {ly}) scale({lk})">{DYNYAMIC_LOGO}</g>' + lines(say, *((28, 168, 22) if m else (480, 138, 22)), INK, BOLD, 1.3)
              + pill("See it on GitHub", *((28, 242) if m else (480, 214)), INK, WHITE))
@@ -314,7 +314,7 @@ def dynyamic(m):
     body = sky + card(None) + words + crew(False)
     css = "".join(f".p{n}{{visibility:hidden;animation:p{n} {n/5:g}s step-end infinite}}@keyframes p{n}{{0%{{visibility:visible}}{100/n+.0001:.4f}%,100%{{visibility:hidden}}}}"
                   for n in sorted({int(n) for n in re.findall(r'class="p(\d+)"', body)}))
-    svg("dynyamic" + m, w, h, "Dynyamic. A cat and friends live in your notch, and they look after your alarms!", MORNING,
+    svg("dynyamic" + m, w, h, "Dynyamic. A cat and friends drop in from the top of your screen to look after your alarms!", MORNING,
         body, css, still=sky + card(13) + words + crew(True))
 
 
